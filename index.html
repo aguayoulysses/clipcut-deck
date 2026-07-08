@@ -1,0 +1,2036 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClipCut — Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0A0A0A;
+    --bg2: #111111;
+    --bg3: #181818;
+    --fg: #FFFFFF;
+    --muted: rgba(255,255,255,0.45);
+    --dim: rgba(255,255,255,0.2);
+    --border: rgba(255,255,255,0.08);
+    --green: #00E676;
+    --purple: #B44AFF;
+    --green-g: rgba(0,230,118,0.15);
+    --purple-g: rgba(180,74,255,0.15);
+    --font-sans: 'Plus Jakarta Sans', sans-serif;
+    --font-serif: 'Playfair Display', serif;
+  }
+
+  html, body {
+    height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ——— BG ——— */
+  .grid-bg {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size: 60px 60px;
+  }
+  .grid-bg::after {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 50% 50%, transparent 30%, var(--bg) 80%);
+  }
+
+  /* ——— SLIDES ——— */
+  .deck { position: relative; width: 100vw; height: 100vh; overflow: hidden; z-index: 1; }
+
+  .slide {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    padding: 60px 80px;
+    opacity: 0; pointer-events: none; visibility: hidden;
+    overflow-y: auto;
+    background: var(--bg);
+    transform: translateX(0) scale(0.985);
+    filter: blur(4px);
+    transition:
+      opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+      filter 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s linear 0.55s;
+    will-change: transform, opacity, filter;
+  }
+  .slide.active {
+    opacity: 1; pointer-events: auto; visibility: visible; z-index: 10;
+    transform: translateX(0) scale(1);
+    filter: blur(0);
+    transition:
+      opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+      filter 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s linear 0s;
+  }
+  /* Direction-aware entry */
+  .slide.in-next  { transform: translateX(48px) scale(0.985); }
+  .slide.in-prev  { transform: translateX(-48px) scale(0.985); }
+  .slide.out-next { transform: translateX(-32px) scale(0.97); filter: blur(6px); }
+  .slide.out-prev { transform: translateX(32px) scale(0.97); filter: blur(6px); }
+
+  .slide.active .r { animation: fadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .slide.active .r1 { animation-delay: 0.10s; }
+  .slide.active .r2 { animation-delay: 0.18s; }
+  .slide.active .r3 { animation-delay: 0.26s; }
+  .slide.active .r4 { animation-delay: 0.34s; }
+  .slide.active .r5 { animation-delay: 0.42s; }
+  .slide.active .r6 { animation-delay: 0.50s; }
+  .slide.active .r7 { animation-delay: 0.58s; }
+  .slide.active .r8 { animation-delay: 0.66s; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(28px); filter: blur(2px); }
+    to   { opacity: 1; transform: translateY(0); filter: blur(0); }
+  }
+
+  /* Subtle ambient drift on the grid */
+  .grid-bg {
+    animation: gridDrift 60s linear infinite;
+  }
+  @keyframes gridDrift {
+    from { background-position: 0 0; }
+    to   { background-position: 60px 60px; }
+  }
+
+  /* Progress bar smoother */
+  .progress { transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1) !important; }
+
+  /* Nav dots & arrows: micro polish */
+  .nav-dot { transition: all 0.45s cubic-bezier(0.22, 1, 0.36, 1) !important; }
+  .nav-arr { transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1) !important; }
+
+  .inner { width: 100%; max-width: 1200px; }
+
+  /* ——— GLOW TYPE ——— */
+  .glow-g {
+    font-family: var(--font-serif); font-style: italic; font-weight: 700;
+    color: var(--green);
+    text-shadow: 0 0 20px rgba(0,230,118,0.6), 0 0 60px rgba(0,230,118,0.25), 0 0 100px rgba(0,230,118,0.1);
+  }
+  .glow-p {
+    font-family: var(--font-serif); font-style: italic; font-weight: 700;
+    color: var(--purple);
+    text-shadow: 0 0 20px rgba(180,74,255,0.6), 0 0 60px rgba(180,74,255,0.25), 0 0 100px rgba(180,74,255,0.1);
+  }
+  .glow-w {
+    text-shadow: 0 0 15px rgba(255,255,255,0.3), 0 0 40px rgba(255,255,255,0.1);
+  }
+  .gradient-text {
+    background: linear-gradient(135deg, var(--green), var(--purple));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .t-hero {
+    font-family: var(--font-sans); font-weight: 800;
+    font-size: clamp(32px, 4.5vw, 68px); line-height: 1.08; letter-spacing: -0.03em;
+  }
+  .t-big {
+    font-family: var(--font-sans); font-weight: 700;
+    font-size: clamp(28px, 3.5vw, 56px); line-height: 1.1; letter-spacing: -0.02em;
+  }
+  .t-mid {
+    font-family: var(--font-sans); font-weight: 700;
+    font-size: clamp(20px, 2.2vw, 36px); line-height: 1.2; letter-spacing: -0.01em;
+  }
+  .t-body {
+    font-weight: 400;
+    font-size: clamp(14px, 1.2vw, 18px); line-height: 1.65; color: var(--muted);
+  }
+  .t-sm { font-size: 13px; color: var(--muted); }
+
+  /* ——— LAYOUTS ——— */
+  .center-stack { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 20px; }
+  .left-stack { display: flex; flex-direction: column; gap: 20px; }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
+
+  /* ——— FEATURED IG PROOF ——— */
+  .featured-row {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 16px; width: 100%;
+  }
+  .featured-card {
+    position: relative; border-radius: 14px; overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--bg2);
+    transition: border-color 0.4s, transform 0.4s;
+    cursor: pointer;
+  }
+  .featured-card:hover { border-color: var(--green); transform: translateY(-4px); }
+  .featured-card .ig-crop {
+    width: 100%; height: 160px; overflow: hidden;
+    position: relative;
+  }
+  .featured-card .ig-crop img {
+    width: 100%; height: auto; display: block;
+    object-fit: cover; object-position: top left;
+    transform-origin: top left;
+    transform: scale(0.7);
+    min-height: 260px;
+  }
+  .featured-card .ig-crop::after {
+    content: ''; position: absolute; bottom: 0; left: 0; right: 0;
+    height: 60px;
+    background: linear-gradient(transparent, var(--bg2));
+    pointer-events: none;
+  }
+  .featured-stat {
+    padding: 12px 16px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .featured-stat .fs-name {
+    font-weight: 800; font-size: 14px;
+  }
+  .featured-stat .fs-result {
+    font-size: 13px; font-weight: 700;
+    color: var(--green);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .featured-stat .fs-result .arrow-up {
+    display: inline-block; color: var(--green);
+  }
+  .featured-stat .fs-detail {
+    font-size: 11px; color: var(--muted); font-weight: 500;
+  }
+
+  /* ——— CLIENT GRID (remaining) ——— */
+  .client-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 8px; width: 100%;
+  }
+  .client-card {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 10px; border-radius: 8px;
+    background: var(--bg2); border: 1px solid var(--border);
+    transition: border-color 0.3s, transform 0.3s;
+    position: relative;
+  }
+  .client-card:hover { border-color: var(--green); transform: translateY(-2px); }
+  .client-card[data-ig] { cursor: pointer; }
+  .client-card[data-ig]::after {
+    content: ''; position: absolute; top: 5px; right: 5px;
+    width: 10px; height: 10px; border-radius: 50%;
+    background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
+    opacity: 0.6; transition: opacity 0.3s;
+  }
+  .client-card[data-ig]:hover::after { opacity: 1; }
+
+  /* IG screenshot modal */
+  .ig-modal {
+    position: fixed; inset: 0; z-index: 500;
+    display: none; align-items: flex-start; justify-content: center;
+    padding-top: 5vh;
+    background: rgba(0,0,0,0.85); backdrop-filter: blur(10px);
+    cursor: pointer;
+  }
+  .ig-modal.open { display: flex; }
+  .ig-modal img {
+    max-width: min(90vw, 700px); max-height: 85vh;
+    border-radius: 16px; object-fit: contain;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.8);
+    object-position: top;
+  }
+  .client-avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: linear-gradient(135deg, #1a1a2e, #2a2a3e);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 800; color: var(--muted); flex-shrink: 0;
+    overflow: hidden;
+  }
+  .client-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .client-info { min-width: 0; }
+  .client-name { font-weight: 700; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .client-followers { font-size: 9px; color: var(--green); font-weight: 600; }
+
+  /* ——— NICHE + SIZE VISUAL ——— */
+  .niche-row {
+    display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;
+  }
+  .niche-chip {
+    padding: 6px 16px; border-radius: 100px;
+    background: rgba(180,74,255,0.08); border: 1px solid rgba(180,74,255,0.2);
+    font-size: 12px; font-weight: 600; color: var(--purple);
+    transition: all 0.3s;
+  }
+  .niche-chip:hover { background: rgba(180,74,255,0.15); border-color: var(--purple); }
+
+  .size-spectrum {
+    display: flex; align-items: center; gap: 0; width: 100%; max-width: 700px;
+    position: relative; margin-top: 8px;
+  }
+  .size-bar {
+    height: 4px; flex: 1; border-radius: 2px;
+    background: linear-gradient(90deg, var(--green), var(--purple));
+  }
+  .size-dots {
+    display: flex; justify-content: space-between; width: 100%; position: relative;
+  }
+  .size-dot {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+  }
+  .size-dot .dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    border: 2px solid var(--green); background: var(--bg);
+    position: relative; z-index: 2;
+  }
+  .size-dot:last-child .dot { border-color: var(--purple); }
+  .size-dot:nth-child(2) .dot { border-color: #4dd6a5; }
+  .size-dot:nth-child(3) .dot { border-color: #8c6adf; }
+  .size-dot .dot-label { font-size: 11px; font-weight: 700; color: var(--muted); }
+  .size-dot .dot-name { font-size: 9px; color: var(--dim); }
+
+  /* ——— STAT PILLS ——— */
+  .stat-pills { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .stat-pill {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 22px; border-radius: 100px;
+    background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+    font-weight: 700; font-size: 14px;
+  }
+
+  /* ——— PROOF IMAGE ——— */
+  .proof-img-wrap {
+    position: relative; border-radius: 20px; overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.15);
+    box-shadow: 0 32px 100px rgba(0,0,0,0.7), 0 0 80px rgba(0,230,118,0.1);
+    width: 100%;
+  }
+  .proof-img-wrap img {
+    width: 100%; display: block;
+    filter: brightness(1.6) contrast(1.15);
+  }
+  .proof-img-wrap::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(180deg, transparent 50%, rgba(0,230,118,0.1) 100%);
+    pointer-events: none;
+  }
+
+  /* ——— GROWTH CHART SVG ——— */
+  .growth-chart-wrap {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 16px; padding: 24px; width: 100%;
+  }
+  .growth-label { font-weight: 700; font-size: 13px; margin-bottom: 12px; color: var(--muted); }
+
+  /* ——— WINNING FORMAT VISUAL ——— */
+  .format-showcase {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 16px; width: 100%;
+  }
+  .format-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 16px; overflow: hidden;
+    transition: border-color 0.3s, transform 0.3s;
+  }
+  .format-card:hover { border-color: var(--green); transform: translateY(-4px); }
+  .format-card-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .format-card-avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: #222; display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 800;
+  }
+  .format-card-name { font-weight: 700; font-size: 13px; }
+  .format-card-handle { font-size: 11px; color: var(--muted); }
+  .format-card-vids {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 3px; padding: 3px;
+  }
+  .format-vid {
+    aspect-ratio: 9/16; background: #1a1a1a;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 10px; color: var(--muted); gap: 4px;
+    position: relative; overflow: hidden;
+    text-decoration: none; cursor: pointer;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+  }
+  .format-vid:hover { transform: scale(1.04); box-shadow: 0 8px 30px rgba(0,230,118,0.25); }
+  .format-vid:hover .vid-icon { opacity: 1; color: var(--green); }
+  .format-vid .vid-thumb {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%; object-fit: cover;
+    z-index: 0;
+  }
+  .format-vid.has-thumb { gap: 0; }
+  .format-vid.has-thumb .vid-icon { display: none; }
+  .format-vid.has-thumb .vid-views {
+    position: absolute; left: 6px; bottom: 6px;
+    z-index: 2; font-size: 11px; font-weight: 800; color: #fff;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.7);
+    display: inline-flex; align-items: center; gap: 3px;
+  }
+  .format-vid.has-thumb .vid-views::before {
+    content: '▶'; font-size: 9px; opacity: 0.9;
+  }
+  .format-vid.has-thumb::after {
+    content: ''; position: absolute; inset: 0; z-index: 1;
+    background: linear-gradient(to bottom, transparent 60%, rgba(0,0,0,0.55) 100%);
+    pointer-events: none;
+  }
+  .format-vid .vid-views {
+    font-weight: 700; font-size: 11px; color: var(--fg);
+  }
+  .format-vid .vid-icon { font-size: 16px; opacity: 0.4; }
+  .format-tag {
+    margin: 12px 16px 14px;
+    display: inline-flex; padding: 5px 14px; border-radius: 8px;
+    font-size: 12px; font-weight: 600;
+    background: rgba(0,230,118,0.08); border: 1px solid rgba(0,230,118,0.15);
+    color: var(--green);
+  }
+  .format-arrow {
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; color: var(--green); padding: 8px 0;
+  }
+  .format-result {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 16px 14px; font-size: 12px; color: var(--muted);
+  }
+  .format-result strong { color: var(--green); font-weight: 700; }
+
+  /* ——— DEF BOX ——— */
+  .def-box {
+    max-width: 800px; width: 100%;
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 20px; padding: 32px 40px; text-align: center;
+    position: relative;
+  }
+  .def-box::before {
+    content: ''; position: absolute; inset: -1px; border-radius: 20px;
+    background: linear-gradient(135deg, rgba(0,230,118,0.15), rgba(180,74,255,0.15));
+    z-index: -1;
+  }
+  .def-label {
+    font-weight: 600; font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.14em; color: var(--muted); margin-bottom: 14px;
+  }
+  .def-text {
+    font-size: clamp(16px, 1.8vw, 22px); line-height: 1.7; color: rgba(255,255,255,0.55);
+  }
+  .def-text strong { color: var(--fg); }
+  .def-tag {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 12px; border-radius: 6px;
+    border: 1px solid var(--green); color: var(--green);
+    font-weight: 700; font-size: 14px; margin: 0 2px;
+  }
+
+  /* ——— STAIR STEP (6 months) ——— */
+  .stair-step { width: 100%; }
+  .stair-row {
+    display: grid; grid-template-columns: 100px 1fr; gap: 16px;
+    align-items: center; margin-bottom: 12px;
+  }
+  .stair-label {
+    font-weight: 700; font-size: 11px; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--muted); text-align: right;
+  }
+  .stair-blocks { display: flex; gap: 4px; align-items: stretch; min-height: 44px; }
+  .sb {
+    border-radius: 8px; padding: 8px 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 11px; text-align: center;
+    transition: all 0.3s;
+  }
+  .sb.test {
+    flex: 1; background: rgba(255,255,255,0.04); border: 1px solid var(--border); color: var(--dim);
+  }
+  .sb.win {
+    background: rgba(0,230,118,0.1); border: 1px solid rgba(0,230,118,0.25); color: var(--green);
+  }
+  .sb.cut {
+    flex: 0.4; background: transparent; border: 1px dashed rgba(255,255,255,0.06);
+    color: rgba(255,255,255,0.1); text-decoration: line-through; font-size: 10px;
+  }
+  .sb.full {
+    flex: 1;
+    background: linear-gradient(135deg, rgba(0,230,118,0.12), rgba(180,74,255,0.12));
+    border: 1px solid rgba(0,230,118,0.25); color: var(--fg); font-size: 12px;
+  }
+
+  /* ——— SERVICES GRID ——— */
+  .services-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 12px; width: 100%;
+  }
+  .svc-card {
+    padding: 20px 16px; border-radius: 14px;
+    background: var(--bg2); border: 1px solid var(--border);
+    text-align: center;
+    transition: border-color 0.3s, transform 0.3s;
+  }
+  .svc-card:hover { border-color: var(--green); transform: translateY(-3px); }
+  .svc-icon { font-size: 24px; margin-bottom: 10px; }
+  .svc-title { font-weight: 700; font-size: 13px; margin-bottom: 4px; }
+  .svc-desc { font-size: 11px; color: var(--muted); line-height: 1.5; }
+
+  /* ——— PIPELINE ——— */
+  .pipeline {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr auto 1fr;
+    gap: 6px; align-items: stretch;
+    width: 100%;
+  }
+  .pipe-step {
+    display: flex; flex-direction: column; gap: 6px;
+    padding: 16px 14px; border-radius: 14px;
+    background: var(--bg2); border: 1px solid var(--border);
+    transition: border-color 0.3s, transform 0.3s;
+    position: relative;
+  }
+  .pipe-step:hover { border-color: var(--green); transform: translateY(-3px); }
+  .pipe-step-final { border-color: rgba(0,230,118,0.3); box-shadow: 0 0 0 1px rgba(0,230,118,0.05), 0 12px 40px rgba(0,230,118,0.1); }
+  .pipe-step-you {
+    border-color: rgba(180,74,255,0.4);
+    background: linear-gradient(180deg, rgba(180,74,255,0.06), var(--bg2));
+    box-shadow: 0 0 0 1px rgba(180,74,255,0.08), 0 12px 40px rgba(180,74,255,0.12);
+  }
+  .pipe-head { display: flex; justify-content: space-between; align-items: center; }
+  .pipe-num {
+    font-family: var(--font-serif); font-style: italic; font-weight: 700;
+    font-size: 18px; color: var(--dim); line-height: 1;
+  }
+  .pipe-role {
+    display: flex; align-items: center; gap: 6px;
+  }
+  .pipe-avatar {
+    width: 20px; height: 20px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 9px; font-weight: 800; color: #0A0A0A;
+    flex-shrink: 0;
+  }
+  .pipe-av-g { background: var(--green); }
+  .pipe-av-p { background: var(--purple); color: #fff; }
+  .pipe-av-w { background: linear-gradient(135deg, var(--green), var(--purple)); color: #fff; }
+  .pipe-av-y {
+    background: linear-gradient(135deg, #FFB75E, #ED5181, #7A5BFF);
+    color: #fff;
+    box-shadow: 0 0 0 2px rgba(180,74,255,0.3);
+  }
+  .pipe-role-label {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.04em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .pipe-title {
+    font-weight: 800; font-size: 16px; color: var(--fg);
+    margin-top: 2px;
+  }
+  .pipe-desc {
+    font-size: 11px; line-height: 1.45; color: var(--muted);
+  }
+
+  /* visuals inside each pipe step */
+  .pipe-visual {
+    border-radius: 10px; padding: 14px;
+    background: rgba(255,255,255,0.025);
+    border: 1px solid var(--border);
+    aspect-ratio: 5/3;
+    display: flex; flex-direction: column; justify-content: center;
+    overflow: hidden; position: relative;
+  }
+  .viz-research { gap: 5px; padding: 12px 14px; }
+  .viz-doc-line {
+    height: 5px; border-radius: 3px;
+    background: rgba(255,255,255,0.12);
+  }
+  .viz-doc-line.viz-hl {
+    background: linear-gradient(90deg, var(--green), rgba(0,230,118,0.2));
+  }
+
+  .viz-script { gap: 8px; }
+  .viz-script-quote {
+    font-family: var(--font-serif); font-style: italic;
+    font-size: 11px; line-height: 1.35; color: var(--fg);
+  }
+  .viz-script-meta { display: flex; gap: 4px; flex-wrap: wrap; }
+  .viz-script-meta span {
+    padding: 2px 7px; border-radius: 4px;
+    background: rgba(180,74,255,0.12); border: 1px solid rgba(180,74,255,0.25);
+    font-size: 9px; font-weight: 700; color: var(--purple);
+    text-transform: uppercase; letter-spacing: 0.04em;
+  }
+
+  .viz-film {
+    align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 50%, rgba(180,74,255,0.15), transparent 60%);
+  }
+  .phone-mock {
+    width: 56px; height: 88px; border-radius: 10px;
+    background: #000; border: 2px solid rgba(255,255,255,0.5);
+    position: relative; padding: 4px;
+    box-shadow: 0 0 20px rgba(180,74,255,0.3);
+  }
+  .phone-notch {
+    width: 18px; height: 3px; border-radius: 0 0 4px 4px;
+    background: #000; border: 1px solid rgba(255,255,255,0.4);
+    position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  }
+  .phone-screen {
+    width: 100%; height: 100%; border-radius: 6px;
+    background: linear-gradient(135deg, #1a1a2e, #2a2a3e);
+    position: relative; overflow: hidden;
+  }
+  .phone-rec {
+    position: absolute; top: 4px; left: 4px;
+    display: flex; align-items: center; gap: 3px;
+    font-size: 7px; font-weight: 800; color: #fff;
+  }
+  .rec-dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: #ff3b30;
+    animation: rec-pulse 1.2s ease-in-out infinite;
+  }
+  @keyframes rec-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+  .phone-frame {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 1.5px solid rgba(255,255,255,0.6);
+  }
+  .phone-shutter {
+    position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%);
+    width: 16px; height: 16px; border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 0 2px rgba(255,255,255,0.3);
+  }
+
+  .viz-edit { gap: 6px; padding: 10px 12px; }
+  .timeline-track {
+    height: 8px; border-radius: 3px;
+    background: rgba(255,255,255,0.04);
+    position: relative;
+  }
+  .tl-clip {
+    position: absolute; top: 0; bottom: 0; border-radius: 2px;
+    background: linear-gradient(135deg, var(--green), rgba(0,230,118,0.4));
+  }
+  .tl-clip-alt { background: linear-gradient(135deg, var(--purple), rgba(180,74,255,0.4)); }
+  .tl-clip-cap { background: rgba(255,255,255,0.4); }
+  .tl-clip-fx { background: linear-gradient(135deg, #ff9f43, #ff6b6b); }
+
+  .viz-post {
+    align-items: center; justify-content: center; gap: 8px;
+    flex-direction: row;
+    background: radial-gradient(circle at 50% 50%, rgba(0,230,118,0.1), transparent 60%);
+  }
+  .ig-logo {
+    width: 36px; height: 36px; border-radius: 9px;
+    background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 4px 14px rgba(220, 39, 67, 0.35);
+  }
+  .ig-square {
+    width: 18px; height: 18px; border-radius: 5px;
+    border: 2.2px solid #fff;
+    position: relative;
+  }
+  .ig-square::after {
+    content: ''; position: absolute;
+    top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 7px; height: 7px; border-radius: 50%;
+    border: 1.6px solid #fff;
+  }
+  .ig-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 2px; flex: 1;
+  }
+  .ig-grid > div {
+    aspect-ratio: 1; border-radius: 2px;
+    background: rgba(255,255,255,0.12);
+  }
+  .ig-grid > div:nth-child(2) { background: linear-gradient(135deg, var(--green), rgba(0,230,118,0.3)); }
+  .ig-grid > div:nth-child(4) { background: linear-gradient(135deg, var(--purple), rgba(180,74,255,0.3)); }
+
+  /* ——— FORMAT TESTING SECTION ——— */
+  .ft-section {
+    width: 100%;
+    background: linear-gradient(135deg, rgba(0,230,118,0.04), rgba(180,74,255,0.04));
+    border: 1px solid rgba(0,230,118,0.22);
+    border-radius: 18px;
+    padding: 18px 22px;
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 22px;
+    margin-top: 8px;
+    box-shadow: 0 0 0 1px rgba(0,230,118,0.04), 0 16px 50px rgba(0,230,118,0.06);
+  }
+  .ft-head { display: flex; flex-direction: column; gap: 6px; }
+  .ft-tag {
+    align-self: flex-start;
+    padding: 4px 12px; border-radius: 100px;
+    background: rgba(0,230,118,0.12); border: 1px solid rgba(0,230,118,0.3);
+    color: var(--green); font-weight: 700; font-size: 11px;
+    letter-spacing: 0.04em;
+  }
+  .ft-title { font-weight: 800; font-size: 24px; letter-spacing: -0.02em; }
+  .ft-sub { font-size: 13px; line-height: 1.55; color: var(--muted); }
+
+  .ft-formats {
+    display: flex; flex-direction: column; gap: 4px;
+    grid-row: span 2;
+    align-self: start;
+  }
+  .ft-fmt {
+    display: grid; grid-template-columns: 110px 1fr 50px;
+    align-items: center; gap: 10px;
+    padding: 5px 8px; border-radius: 6px;
+  }
+  .ft-fmt-winner {
+    background: rgba(0,230,118,0.08);
+    border: 1px solid rgba(0,230,118,0.25);
+  }
+  .ft-fmt-name {
+    font-size: 11px; font-weight: 600; color: var(--muted);
+  }
+  .ft-fmt-winner .ft-fmt-name { color: var(--green); font-weight: 800; }
+  .ft-bar {
+    height: 7px; border-radius: 3px;
+    background: rgba(255,255,255,0.06);
+    overflow: hidden;
+    position: relative;
+  }
+  .ft-bar span {
+    display: block; height: 100%;
+    background: rgba(255,255,255,0.25);
+    border-radius: 3px;
+  }
+  .ft-fmt-views {
+    font-size: 11px; font-weight: 800; color: var(--fg);
+    text-align: right;
+  }
+  .ft-fmt-winner .ft-fmt-views { color: var(--green); }
+
+  .ft-stats {
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px 0 0;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .ft-stat { display: flex; flex-direction: column; gap: 2px; }
+  .ft-stat-num {
+    font-weight: 800; font-size: 18px; line-height: 1;
+    color: var(--fg);
+  }
+  .ft-stat-lbl {
+    font-size: 10px; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;
+  }
+  .ft-stat-sep {
+    width: 1px; height: 28px;
+    background: rgba(255,255,255,0.08);
+  }
+
+  @media (max-width: 1100px) {
+    .ft-section { grid-template-columns: 1fr; }
+    .ft-formats { grid-row: auto; }
+  }
+  .pipe-arrow {
+    align-self: center;
+    font-size: 16px; font-weight: 800; color: var(--dim);
+  }
+
+  @media (max-width: 1100px) {
+    .pipeline { grid-template-columns: 1fr; }
+    .pipe-arrow { transform: rotate(90deg); justify-self: center; }
+  }
+
+  /* ——— WEEK CALENDAR ——— */
+  .week-flow {
+    display: flex; align-items: center; gap: 12px; width: 100;
+  }
+  .week-step {
+    flex: 1; padding: 24px 16px; border-radius: 14px;
+    background: var(--bg2); border: 1px solid var(--border);
+    text-align: center;
+    transition: border-color 0.3s;
+  }
+  .week-step:hover { border-color: var(--green); }
+  .week-step .ws-icon { font-size: 24px; margin-bottom: 10px; }
+  .week-step .ws-label {
+    font-weight: 700; font-size: 11px; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--muted); margin-bottom: 6px;
+  }
+  .week-step .ws-title { font-weight: 700; font-size: 14px; }
+  .week-step .ws-desc { font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+  .week-arrow {
+    font-size: 18px; color: var(--green); flex-shrink: 0;
+    text-shadow: 0 0 10px rgba(0,230,118,0.4);
+  }
+
+  /* ——— CALENDAR TIMELINE ——— */
+  .cal {
+    width: 100%;
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 18px; padding: 16px 18px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+  }
+  .cal-days {
+    display: grid; grid-template-columns: repeat(7, 1fr);
+    margin-bottom: 12px;
+  }
+  .cal-day {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 4px 0;
+    border-right: 1px dashed rgba(255,255,255,0.05);
+  }
+  .cal-day:last-child { border-right: none; }
+  .cal-day .cal-d {
+    font-weight: 800; font-size: 14px; color: var(--fg);
+  }
+  .cal-day .cal-date {
+    font-size: 9px; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.08em;
+  }
+
+  .cal-tracks {
+    position: relative;
+    display: flex; flex-direction: column; gap: 6px;
+    padding-top: 4px;
+  }
+  .cal-bar {
+    position: relative;
+    height: 32px; border-radius: 8px;
+    display: flex; align-items: center; gap: 8px;
+    padding: 0 12px;
+    font-size: 12px; font-weight: 700;
+    overflow: hidden; white-space: nowrap;
+  }
+  .cal-bar .bar-icon { font-size: 14px; }
+  .cal-bar .bar-label {
+    color: rgba(255,255,255,0.95);
+    text-overflow: ellipsis; overflow: hidden;
+  }
+  .bar-scripts {
+    background: linear-gradient(135deg, rgba(0,230,118,0.35), rgba(0,230,118,0.15));
+    border: 1px solid rgba(0,230,118,0.4);
+  }
+  .bar-record {
+    background: linear-gradient(135deg, rgba(180,74,255,0.3), rgba(180,74,255,0.1));
+    border: 1px solid rgba(180,74,255,0.4);
+  }
+  .bar-edit {
+    background: linear-gradient(135deg, rgba(255,159,67,0.3), rgba(255,107,107,0.15));
+    border: 1px solid rgba(255,159,67,0.4);
+  }
+  .bar-publish {
+    background: linear-gradient(135deg, rgba(0,230,118,0.5), rgba(0,230,118,0.2));
+    border: 1px solid rgba(0,230,118,0.5);
+    box-shadow: 0 0 20px rgba(0,230,118,0.2);
+  }
+
+  /* ——— WEEK CARDS GRID ——— */
+  .week-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 12px; width: 100%;
+  }
+  .week-card {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 14px; border-radius: 14px;
+    background: var(--bg2); border: 1px solid var(--border);
+    transition: border-color 0.3s, transform 0.3s;
+  }
+  .week-card:hover { transform: translateY(-3px); border-color: var(--green); }
+  .week-card-final {
+    border-color: rgba(0,230,118,0.3);
+    box-shadow: 0 0 0 1px rgba(0,230,118,0.05), 0 12px 40px rgba(0,230,118,0.1);
+  }
+  .wc-tag {
+    align-self: flex-start;
+    padding: 3px 10px; border-radius: 100px;
+    font-size: 9px; font-weight: 800; letter-spacing: 0.08em;
+  }
+  .wc-tag-g { background: rgba(0,230,118,0.12); border: 1px solid rgba(0,230,118,0.3); color: var(--green); }
+  .wc-tag-p { background: rgba(180,74,255,0.12); border: 1px solid rgba(180,74,255,0.3); color: var(--purple); }
+  .wc-tag-y { background: rgba(255,159,67,0.12); border: 1px solid rgba(255,159,67,0.3); color: #ff9f43; }
+
+  .wc-visual {
+    border-radius: 10px; padding: 12px;
+    background: rgba(255,255,255,0.025); border: 1px solid var(--border);
+    aspect-ratio: 5/3; overflow: hidden;
+    display: flex; flex-direction: column; gap: 5px; justify-content: center;
+  }
+  .wc-visual-center { align-items: center; justify-content: center; }
+  .wc-visual-post { padding: 8px; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 50%, rgba(0,230,118,0.08), transparent 70%); }
+
+  .notion-doc { display: flex; flex-direction: column; gap: 5px; }
+  .notion-title {
+    font-size: 10px; font-weight: 700; color: var(--fg);
+    margin-bottom: 4px;
+  }
+  .notion-line {
+    height: 5px; border-radius: 3px;
+    background: rgba(255,255,255,0.12);
+  }
+
+  .ig-post {
+    width: 70%; max-width: 130px;
+    background: #fff; border-radius: 6px;
+    padding: 5px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+  }
+  .ig-post-head {
+    display: flex; align-items: center; gap: 4px;
+    margin-bottom: 4px;
+  }
+  .ig-pfp {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: linear-gradient(135deg, #FFB75E, #ED5181, #7A5BFF);
+    border: 1.5px solid #fff;
+    box-shadow: 0 0 0 1px rgba(0,0,0,0.05);
+  }
+  .ig-handle {
+    width: 36px; height: 4px; border-radius: 2px;
+    background: #ccc;
+  }
+  .ig-post-img {
+    width: 100%; aspect-ratio: 1;
+    border-radius: 3px;
+    background: linear-gradient(135deg, var(--purple), var(--green));
+  }
+  .ig-post-actions {
+    display: flex; gap: 5px; margin-top: 4px;
+    font-size: 8px; color: #333;
+  }
+
+  .week-card .wc-title {
+    font-weight: 800; font-size: 14px; color: var(--fg);
+  }
+  .week-card .wc-desc {
+    font-size: 11px; line-height: 1.45; color: var(--muted);
+  }
+
+  @media (max-width: 1100px) {
+    .week-grid { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 700px) {
+    .week-grid { grid-template-columns: 1fr; }
+    .cal-days { font-size: 11px; }
+    .cal-bar { font-size: 10px; padding: 0 8px; }
+  }
+
+  /* ——— EARLY WINS (before/after) ——— */
+  .case-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 32px; width: 100%; max-width: 1100px;
+  }
+  .case-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 20px; padding: 28px 24px 24px; overflow: hidden;
+    opacity: 0; transform: translateX(-60px) rotate(-2deg);
+  }
+  .case-card:nth-child(2) {
+    transform: translateX(60px) rotate(2deg);
+  }
+  .slide.active .case-card:nth-child(1) {
+    animation: slideFromLeft 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+  }
+  .slide.active .case-card:nth-child(2) {
+    animation: slideFromRight 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.35s both;
+  }
+  @keyframes slideFromLeft {
+    from { opacity: 0; transform: translateX(-60px) rotate(-2deg); }
+    to { opacity: 1; transform: translateX(0) rotate(0); }
+  }
+  @keyframes slideFromRight {
+    from { opacity: 0; transform: translateX(60px) rotate(2deg); }
+    to { opacity: 1; transform: translateX(0) rotate(0); }
+  }
+  .case-card:hover { border-color: var(--green); }
+  .case-name {
+    font-weight: 800; font-size: 18px; margin-bottom: 4px;
+  }
+  .case-stat {
+    font-size: 14px; font-weight: 700; color: var(--green);
+    animation: glowPulse 2s ease-in-out infinite;
+    margin-bottom: 16px;
+  }
+  @keyframes glowPulse {
+    0%, 100% { text-shadow: 0 0 8px rgba(0,230,118,0.3); }
+    50% { text-shadow: 0 0 20px rgba(0,230,118,0.7), 0 0 40px rgba(0,230,118,0.3); }
+  }
+  .ba-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+  }
+  .ba-item {
+    position: relative; border-radius: 12px; overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .ba-item img {
+    width: 100%; height: auto; display: block;
+    transition: transform 0.4s ease, box-shadow 0.4s ease;
+  }
+  .ba-item:hover img {
+    transform: scale(1.03);
+  }
+  .ba-item:hover {
+    box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+  }
+  .ba-label {
+    position: absolute; top: 8px; left: 8px;
+    padding: 3px 10px; border-radius: 6px;
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.08em; z-index: 2;
+  }
+  .ba-label.before {
+    background: rgba(255,255,255,0.1); color: var(--muted);
+    backdrop-filter: blur(8px);
+  }
+  .ba-label.after {
+    background: rgba(0,230,118,0.15); color: var(--green);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(0,230,118,0.3);
+  }
+  /* After image reveal wipe */
+  .ba-item.after-img {
+    clip-path: inset(0 100% 0 0);
+  }
+  .slide.active .case-card:nth-child(1) .ba-item.after-img {
+    animation: revealAfter 0.8s cubic-bezier(0.25, 1, 0.5, 1) 0.7s both;
+  }
+  .slide.active .case-card:nth-child(2) .ba-item.after-img {
+    animation: revealAfter 0.8s cubic-bezier(0.25, 1, 0.5, 1) 0.85s both;
+  }
+  @keyframes revealAfter {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0 0% 0 0); }
+  }
+
+  @media (max-width: 900px) {
+    .case-grid { grid-template-columns: 1fr; gap: 20px; }
+  }
+
+  /* ——— LUCY JOURNEY ——— */
+  .journey {
+    display: grid;
+    grid-template-columns: 1fr auto 1.15fr auto 1fr;
+    gap: 10px; align-items: stretch;
+    width: 100%;
+  }
+  .phase {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 16px; border-radius: 16px;
+    background: var(--bg2); border: 1px solid var(--border);
+    transition: border-color 0.4s;
+  }
+  .phase-before { border-color: rgba(255,255,255,0.06); }
+  .phase-test   { border-color: rgba(180,74,255,0.25); box-shadow: 0 0 0 1px rgba(180,74,255,0.05), 0 12px 40px rgba(180,74,255,0.08); }
+  .phase-win    { border-color: rgba(0,230,118,0.35); box-shadow: 0 0 0 1px rgba(0,230,118,0.08), 0 12px 50px rgba(0,230,118,0.15); }
+
+  .phase-head { display: flex; align-items: flex-start; gap: 10px; }
+  .phase-num {
+    font-family: var(--font-serif); font-style: italic;
+    font-size: 26px; font-weight: 700;
+    color: var(--dim); line-height: 1;
+  }
+  .phase-test  .phase-num { color: var(--purple); }
+  .phase-win   .phase-num { color: var(--green); }
+  .phase-tag {
+    font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.12em;
+    color: var(--muted);
+  }
+  .phase-title {
+    font-weight: 800; font-size: 18px; margin-top: 2px;
+    color: var(--fg);
+  }
+
+  .phase-shot {
+    border-radius: 10px; overflow: hidden;
+    background: #0d0d0d; border: 1px solid var(--border);
+    aspect-ratio: 16/10;
+  }
+  .phase-shot img {
+    width: 100%; height: 100%; object-fit: cover; object-position: top center;
+    display: block;
+  }
+  .phase-shot-hero { aspect-ratio: 9/12; }
+  .phase-shot-hero img { object-fit: cover; object-position: center; }
+
+  .phase-before .phase-shot { filter: grayscale(0.5) opacity(0.85); }
+
+  .phase-stat {
+    display: flex; align-items: baseline; gap: 6px;
+    margin-top: 2px;
+  }
+  .phase-stat .ps-num {
+    font-weight: 800; font-size: 26px; line-height: 1;
+    color: var(--fg);
+  }
+  .phase-before .phase-stat .ps-num { color: rgba(255,255,255,0.55); }
+  .phase-stat .ps-lbl { font-size: 12px; color: var(--muted); font-weight: 500; }
+  .phase-stat .ps-spikes {
+    font-weight: 800; font-size: 16px; line-height: 1.2;
+    background: linear-gradient(135deg, var(--purple), var(--green));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .phase-desc {
+    font-size: 12px; line-height: 1.5; color: var(--muted);
+  }
+
+  .journey-arrow {
+    align-self: center;
+    font-size: 24px; font-weight: 800;
+    color: var(--dim);
+    padding: 0 4px;
+  }
+  .journey-arrow-win {
+    color: var(--green);
+    text-shadow: 0 0 18px rgba(0,230,118,0.6);
+  }
+
+  @media (max-width: 1100px) {
+    .journey { grid-template-columns: 1fr; }
+    .journey-arrow { transform: rotate(90deg); justify-self: center; }
+  }
+
+  /* ——— LUCY LAB (format testing case study) ——— */
+  .lucy-strip {
+    display: grid; grid-template-columns: 1fr auto auto 1fr;
+    gap: 16px; align-items: center;
+    padding: 12px 18px; border-radius: 14px;
+    background: linear-gradient(90deg, rgba(255,255,255,0.02), rgba(180,74,255,0.05), rgba(0,230,118,0.05));
+    border: 1px solid var(--border);
+  }
+  .ls-before-thumb {
+    position: relative; display: block;
+    height: 64px; border-radius: 8px; overflow: hidden;
+    border: 1px solid var(--border); cursor: zoom-in;
+    filter: grayscale(0.4) opacity(0.85);
+    transition: transform 0.3s, filter 0.3s, box-shadow 0.3s;
+  }
+  .ls-before-thumb img {
+    height: 100%; width: auto; display: block;
+  }
+  .ls-before-thumb:hover {
+    filter: grayscale(0) opacity(1);
+    transform: scale(1.04);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  }
+  .ls-before-zoom {
+    position: absolute; bottom: 4px; left: 4px;
+    padding: 2px 6px; border-radius: 5px;
+    background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);
+    font-size: 9px; font-weight: 700; color: var(--fg);
+    text-transform: uppercase; letter-spacing: 0.06em;
+  }
+  .ls-block { display: flex; flex-direction: column; gap: 2px; }
+  .ls-label {
+    font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.12em;
+    color: var(--muted);
+  }
+  .ls-num {
+    font-weight: 800; font-size: 26px; line-height: 1;
+    color: rgba(255,255,255,0.6);
+  }
+  .ls-num.win {
+    background: linear-gradient(135deg, var(--green), var(--purple));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .ls-sub { font-size: 11.5px; color: var(--muted); }
+  .ls-strip-arrow {
+    font-size: 22px; font-weight: 800; color: var(--dim);
+  }
+
+  .lucy-lab {
+    display: grid;
+    grid-template-columns: 0.95fr 1.2fr 1.2fr 0.8fr 0.75fr;
+    gap: 10px; width: 100%;
+  }
+  .lucy-fmt {
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 12px; border-radius: 14px;
+    background: var(--bg2); border: 1px solid var(--border);
+    transition: transform 0.3s, border-color 0.3s;
+  }
+  .lucy-fmt-win { border-color: rgba(0,230,118,0.35); box-shadow: 0 8px 30px rgba(0,230,118,0.08); }
+  .lucy-fmt-test { border-color: rgba(180,74,255,0.28); }
+  .lucy-fmt-flop { border-color: rgba(255,107,107,0.25); opacity: 0.85; }
+  .lucy-fmt:hover { transform: translateY(-3px); }
+
+  .lf-tag {
+    display: inline-flex; align-self: flex-start;
+    padding: 3px 8px; border-radius: 6px;
+    font-size: 9.5px; font-weight: 800; text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .lf-tag-win { background: rgba(0,230,118,0.15); color: var(--green); border: 1px solid rgba(0,230,118,0.3); }
+  .lf-tag-test { background: rgba(180,74,255,0.15); color: var(--purple); border: 1px solid rgba(180,74,255,0.3); }
+  .lf-tag-flop { background: rgba(255,107,107,0.12); color: #ff8a8a; border: 1px solid rgba(255,107,107,0.3); }
+
+  .lf-name { font-weight: 800; font-size: 14.5px; color: var(--fg); line-height: 1.15; }
+
+  .lf-shots { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .lf-shots-1 { grid-template-columns: 1fr; max-width: 160px; }
+  .lf-shot {
+    position: relative; border-radius: 8px; overflow: hidden;
+    border: 1px solid var(--border); background: #000;
+    aspect-ratio: 9/14;
+    transition: transform 0.3s, box-shadow 0.3s;
+  }
+  .lf-shot:hover { transform: scale(1.03); box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+  .lf-shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .lf-views {
+    position: absolute; bottom: 6px; left: 6px;
+    padding: 2px 7px; border-radius: 6px;
+    background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);
+    font-size: 11px; font-weight: 800; color: var(--fg);
+  }
+  .lucy-fmt-win .lf-views { color: var(--green); border: 1px solid rgba(0,230,118,0.3); }
+
+  .lf-meta {
+    margin-top: auto; display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 11px; color: var(--muted);
+  }
+  .lf-meta strong { color: var(--fg); font-size: 13px; }
+
+  .lf-flop-msg {
+    font-size: 12px; color: var(--muted); line-height: 1.5;
+    padding: 10px; border-radius: 10px;
+    background: rgba(255,107,107,0.05); border: 1px dashed rgba(255,107,107,0.25);
+    text-align: center; margin-top: auto;
+  }
+  .lf-flop-msg .strike {
+    text-decoration: line-through; opacity: 0.5;
+  }
+
+  .lucy-testim {
+    display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center;
+    padding: 12px 18px; border-radius: 14px;
+    background: var(--bg2); border: 1px solid rgba(0,230,118,0.2);
+  }
+  .lucy-testim img {
+    height: 64px; width: auto; border-radius: 10px;
+    border: 1px solid var(--border); display: block;
+  }
+  .lt-tag {
+    display: inline-flex; padding: 2px 8px; border-radius: 6px;
+    background: rgba(0,230,118,0.12); color: var(--green);
+    font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em;
+    margin-bottom: 4px;
+  }
+  .lt-text { font-size: 13.5px; color: var(--fg); line-height: 1.5; }
+
+  @media (max-width: 1100px) {
+    .lucy-lab { grid-template-columns: 1fr 1fr; }
+  }
+
+  /* ——— PRICE ——— */
+  .price-wrap { display: flex; flex-direction: column; align-items: center; gap: 32px; }
+  .price-box {
+    display: inline-flex; align-items: baseline; gap: 8px;
+    padding: 40px 72px; border-radius: 24px;
+    background: var(--bg2); border: 1px solid var(--border);
+    position: relative;
+  }
+  .price-box::before {
+    content: ''; position: absolute; inset: -1px; border-radius: 24px;
+    background: linear-gradient(135deg, rgba(0,230,118,0.2), rgba(180,74,255,0.2));
+    z-index: -1;
+  }
+  .price-amt {
+    font-weight: 800; font-size: 72px;
+    background: linear-gradient(135deg, var(--green), var(--purple));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .price-per { font-size: 22px; color: var(--muted); }
+  .price-items {
+    display: flex; gap: 20px; flex-wrap: wrap; justify-content: center;
+  }
+  .price-item {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 14px; color: var(--muted);
+  }
+  .price-item .pi-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--green), var(--purple));
+  }
+
+  /* ——— NAV ——— */
+  .nav-dots {
+    position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 7px; z-index: 100;
+  }
+  .nav-dot {
+    width: 7px; height: 7px; border-radius: 50%; padding: 0;
+    background: rgba(255,255,255,0.12); border: none; cursor: pointer;
+    transition: all 0.3s;
+  }
+  .nav-dot.active {
+    background: var(--green); transform: scale(1.4);
+    box-shadow: 0 0 12px rgba(0,230,118,0.5);
+  }
+  .slide-num {
+    position: fixed; bottom: 34px; left: 44px;
+    font-weight: 600; font-size: 11px; color: var(--dim); z-index: 100;
+  }
+  .nav-arrows {
+    position: fixed; bottom: 28px; right: 40px;
+    display: flex; gap: 5px; z-index: 100;
+  }
+  .nav-arr {
+    width: 36px; height: 36px; border-radius: 50%;
+    border: 1px solid var(--border); background: transparent;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 14px; color: var(--fg);
+    transition: all 0.25s;
+  }
+  .nav-arr:hover { border-color: var(--green); background: var(--green); color: #000; }
+  .corner-logo {
+    position: fixed; top: 24px; left: 36px; z-index: 100;
+    font-weight: 800; font-size: 14px; color: var(--fg);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .corner-logo .sq {
+    width: 6px; height: 6px; border-radius: 2px;
+    background: linear-gradient(135deg, var(--green), var(--purple));
+  }
+  .progress {
+    position: fixed; top: 0; left: 0; height: 2px;
+    background: linear-gradient(90deg, var(--green), var(--purple));
+    z-index: 300; transition: width 0.4s ease;
+  }
+
+  @media (max-width: 900px) {
+    .slide { padding: 40px 24px; }
+    .split { grid-template-columns: 1fr; gap: 28px; }
+    .featured-row { grid-template-columns: 1fr; }
+    .client-grid { grid-template-columns: repeat(3, 1fr); }
+    .format-showcase { grid-template-columns: 1fr; }
+    .services-grid { grid-template-columns: repeat(2, 1fr); }
+    .week-flow { flex-direction: column; }
+    .week-arrow { transform: rotate(90deg); }
+    .nav-arrows, .slide-num { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="grid-bg"></div>
+<div class="progress" id="prog"></div>
+<div class="corner-logo"><span class="sq"></span> ClipCut</div>
+<div class="nav-dots" id="dots"></div>
+<div class="nav-arrows">
+  <button class="nav-arr" onclick="prev()">&#8592;</button>
+  <button class="nav-arr" onclick="next()">&#8594;</button>
+</div>
+<span class="slide-num" id="snum"></span>
+
+<div class="deck">
+
+  <!-- ========== SLIDE 1: CLIENTS ========== -->
+  <div class="slide active">
+    <div class="inner center-stack" style="gap: 14px;">
+      <h2 class="t-big r glow-w" style="margin-bottom: 4px;">Trusted by the <span class="glow-p">biggest names</span> in the space.</h2>
+
+      <!-- FEATURED PROOF: 3 large IG screenshots with trust stats -->
+      <div class="featured-row r r1">
+        <div class="featured-card" data-ig="ig_doac.jpg" onclick="showIG(this)">
+          <div class="ig-crop"><img src="ig_doac.jpg" alt="Diary of a CEO"></div>
+          <div class="featured-stat">
+            <span class="fs-name">Diary of a CEO</span>
+            <span class="fs-result"><span class="arrow-up">↑</span> 250K → 3M followers</span>
+            <span class="fs-detail">Grew 12x on short-form</span>
+          </div>
+        </div>
+        <div class="featured-card" data-ig="ig_packleader.jpg" onclick="showIG(this)">
+          <div class="ig-crop"><img src="ig_packleader.jpg" alt="Pack Leader Dogs"></div>
+          <div class="featured-stat">
+            <span class="fs-name">Pack Leader Dogs</span>
+            <span class="fs-result"><span class="arrow-up">↑</span> 150K → 761K followers</span>
+            <span class="fs-detail">Avg 1.3M views per video</span>
+          </div>
+        </div>
+        <div class="featured-card" data-ig="ig_will_change.jpg" onclick="showIG(this)">
+          <div class="ig-crop"><img src="ig_will_change.jpg" alt="Will Change Lives"></div>
+          <div class="featured-stat">
+            <span class="fs-name">Will Change Lives</span>
+            <span class="fs-result"><span class="arrow-up">↑</span> $1M+ revenue generated</span>
+            <span class="fs-detail">Direct from videos we produced</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- REMAINING CLIENTS -->
+      <div class="client-grid r r2">
+        <div class="client-card" data-ig="ig_chris_williamson.jpg" onclick="showIG(this)">
+          <div class="client-avatar"><img src="pfp_chriswillx.jpg" alt="CW"></div>
+          <div class="client-info"><span class="client-name">Chris Williamson</span><span class="client-followers">3M followers</span></div>
+        </div>
+        <div class="client-card" data-ig="ig_whop.jpg" onclick="showIG(this)">
+          <div class="client-avatar"><img src="pfp_whop.jpg" alt="Whop"></div>
+          <div class="client-info"><span class="client-name">Whop</span><span class="client-followers">194K followers</span></div>
+        </div>
+        <div class="client-card" data-ig="ig_david_omari.jpg" onclick="showIG(this)">
+          <div class="client-avatar"><img src="pfp_davidomari.jpg" alt="DO"></div>
+          <div class="client-info"><span class="client-name">David Omari</span><span class="client-followers">537K followers</span></div>
+        </div>
+        <div class="client-card" data-ig="ig_brez.jpg" onclick="showIG(this)">
+          <div class="client-avatar"><img src="pfp_brezscales.jpg" alt="Brez"></div>
+          <div class="client-info"><span class="client-name">Brez Scales</span><span class="client-followers">1.2M followers</span></div>
+        </div>
+        <div class="client-card" data-ig="ig_shinobi.jpg" onclick="showIG(this)">
+          <div class="client-avatar"><img src="pfp_shinobi.jpg" alt="SS"></div>
+          <div class="client-info"><span class="client-name">Shinobi Signals</span><span class="client-followers">199K followers</span></div>
+        </div>
+        <div class="client-card" data-ig="ig_difaino.jpg" onclick="showIG(this)">
+          <div class="client-avatar"><img src="pfp_difaino.jpg" alt="DH"></div>
+          <div class="client-info"><span class="client-name">Difaino Harting</span><span class="client-followers">70.5K followers</span></div>
+        </div>
+        <div class="client-card" data-ig="ig_sonuha.jpg" onclick="showIG(this)">
+          <div class="client-avatar"><img src="pfp_sonuha.jpg" alt="SO"></div>
+          <div class="client-info"><span class="client-name">Sam Onuha</span><span class="client-followers">909K followers</span></div>
+        </div>
+        <div class="client-card" data-ig="ig_themindsetguyy.jpg" onclick="showIG(this)">
+          <div class="client-avatar"><img src="pfp_themindsetguyy.jpg" alt="JH"></div>
+          <div class="client-info"><span class="client-name">Justin Ho</span><span class="client-followers">1.3M followers</span></div>
+        </div>
+        <div class="client-card" data-ig="ig_omar_therockstar.jpg" onclick="showIG(this)">
+          <div class="client-avatar"><img src="pfp_omar.jpg" alt="OE"></div>
+          <div class="client-info"><span class="client-name">Omar Elattar</span><span class="client-followers">239K followers</span></div>
+        </div>
+        <div class="client-card" data-ig="ig_daniel_iles.jpg" onclick="showIG(this)">
+          <div class="client-avatar"><img src="pfp_danieliles.jpg" alt="DI"></div>
+          <div class="client-info"><span class="client-name">Daniel Iles</span><span class="client-followers">263K followers</span></div>
+        </div>
+        <div class="client-card" data-ig="ig_packleader.jpg" onclick="showIG(this)">
+          <div class="client-avatar"><img src="pfp_packleader.jpg" alt="SD"></div>
+          <div class="client-info"><span class="client-name">Steve Del Savio</span><span class="client-followers">761K followers</span></div>
+        </div>
+      </div>
+
+      <!-- Niches -->
+      <div class="niche-row r r3">
+        <div class="niche-chip">🛒 E-Commerce</div>
+        <div class="niche-chip">💪 Fitness</div>
+        <div class="niche-chip">🏠 Real Estate</div>
+        <div class="niche-chip">🔨 Construction</div>
+        <div class="niche-chip">📈 Finance</div>
+        <div class="niche-chip">🎓 Coaching</div>
+        <div class="niche-chip">🐶 Pets</div>
+        <div class="niche-chip">💻 SaaS</div>
+      </div>
+
+      <div class="stat-pills r r4">
+        <div class="stat-pill">👀 <span class="glow-g" style="font-family: var(--font-sans); font-style: normal;">1B+</span>&nbsp;Views</div>
+        <div class="stat-pill">⭐ <span class="glow-p" style="font-family: var(--font-sans); font-style: normal;">3M+</span>&nbsp;Followers</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== SLIDE 2: PRACTICE WHAT WE PREACH ========== -->
+  <div class="slide">
+    <div class="inner center-stack" style="gap: 16px;">
+      <h2 class="t-big r glow-w">We <span class="glow-g">practice</span> what we preach.</h2>
+      <p class="t-body r r1" style="max-width: 600px;">Sky's short-form content booked <strong style="color: var(--green); text-shadow: 0 0 15px rgba(0,230,118,0.4);">150 sales calls in two weeks.</strong> No ads. No paid traffic. The same system we build for you.</p>
+      <div class="proof-img-wrap r r2" style="max-width: 900px;">
+        <img src="discovery_call_proof.png" alt="150 discovery calls booked in 2 weeks">
+      </div>
+      <div style="display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;" class="r r3">
+        <div class="stat-pill">📞 <span class="glow-g" style="font-family: var(--font-sans); font-style: normal;">150</span>&nbsp;calls / 2 weeks</div>
+        <div class="stat-pill">🚫 <span style="color: var(--fg); font-weight: 700;">$0</span>&nbsp;ad spend</div>
+      </div>
+      <!-- Growth Chart — Clean SVG matching user's preferred chart -->
+      <div class="growth-chart-wrap r r4" style="max-width: 700px; width: 100%;">
+        <div class="growth-label">📈 Follower Growth — @realskytan · <span style="color: #00E676; font-weight: 700;">Grew 60,000 followers in two weeks</span></div>
+        <svg viewBox="0 0 400 180" style="width: 100%; height: auto;">
+          <defs>
+            <linearGradient id="gFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="rgba(0,230,118,0.3)"/>
+              <stop offset="100%" stop-color="rgba(0,230,118,0.02)"/>
+            </linearGradient>
+          </defs>
+          <!-- Grid lines -->
+          <line x1="45" y1="20" x2="390" y2="20" stroke="rgba(255,255,255,0.06)" stroke-width="0.5"/>
+          <line x1="45" y1="45" x2="390" y2="45" stroke="rgba(255,255,255,0.06)" stroke-width="0.5"/>
+          <line x1="45" y1="70" x2="390" y2="70" stroke="rgba(255,255,255,0.06)" stroke-width="0.5"/>
+          <line x1="45" y1="95" x2="390" y2="95" stroke="rgba(255,255,255,0.06)" stroke-width="0.5"/>
+          <line x1="45" y1="120" x2="390" y2="120" stroke="rgba(255,255,255,0.06)" stroke-width="0.5"/>
+          <line x1="45" y1="145" x2="390" y2="145" stroke="rgba(255,255,255,0.06)" stroke-width="0.5"/>
+          <!-- Y-axis labels -->
+          <text x="40" y="24" fill="rgba(255,255,255,0.3)" font-size="8" text-anchor="end" font-family="var(--font-sans)">120.0k</text>
+          <text x="40" y="49" fill="rgba(255,255,255,0.3)" font-size="8" text-anchor="end" font-family="var(--font-sans)">100.0k</text>
+          <text x="40" y="74" fill="rgba(255,255,255,0.3)" font-size="8" text-anchor="end" font-family="var(--font-sans)">80.0k</text>
+          <text x="40" y="99" fill="rgba(255,255,255,0.3)" font-size="8" text-anchor="end" font-family="var(--font-sans)">60.0k</text>
+          <text x="40" y="124" fill="rgba(255,255,255,0.3)" font-size="8" text-anchor="end" font-family="var(--font-sans)">40.0k</text>
+          <text x="40" y="149" fill="rgba(255,255,255,0.3)" font-size="8" text-anchor="end" font-family="var(--font-sans)">20.0k</text>
+          <text x="40" y="170" fill="rgba(255,255,255,0.3)" font-size="8" text-anchor="end" font-family="var(--font-sans)">0.00</text>
+          <!-- X-axis labels -->
+          <text x="120" y="175" fill="rgba(255,255,255,0.35)" font-size="9" font-weight="600" text-anchor="middle" font-family="var(--font-sans)">24 Jan</text>
+          <text x="220" y="175" fill="rgba(255,255,255,0.35)" font-size="9" font-weight="600" text-anchor="middle" font-family="var(--font-sans)">Feb '26</text>
+          <text x="340" y="175" fill="rgba(255,255,255,0.35)" font-size="9" font-weight="600" text-anchor="middle" font-family="var(--font-sans)">16 Feb</text>
+          <!-- Growth area fill -->
+          <path d="M55,155 L100,155 L140,153 L180,152 L210,148 L230,140 L250,125 L270,105 L290,85 L310,70 L330,55 L350,42 L370,35 L385,30 L385,165 L55,165 Z" fill="url(#gFill)"/>
+          <!-- Growth line (thick green, matching user's chart) -->
+          <path d="M55,155 L100,155 L140,153 L180,152 L210,148 L230,140 L250,125 L270,105 L290,85 L310,70 L330,55 L350,42 L370,35 L385,30" fill="none" stroke="#00E676" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- End dot -->
+          <circle cx="385" cy="30" r="4" fill="#00E676" filter="drop-shadow(0 0 8px rgba(0,230,118,0.7))"/>
+          <text x="383" y="22" fill="#00E676" font-size="9" font-weight="700" text-anchor="end" font-family="var(--font-sans)">102K</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== SLIDE 3: WHAT IS A WINNING FORMAT ========== -->
+  <div class="slide">
+    <div class="inner center-stack" style="gap: 24px;">
+      <h2 class="t-big r glow-w">What is a <span class="glow-g">Winning Format</span>?</h2>
+      <div class="def-box r r1">
+        <div class="def-label">DEFINITION</div>
+        <div class="def-text">
+          A <strong>repeatable video series</strong> that predictably averages
+          <span class="def-tag">↗ 20K–200K views</span>
+          and generates <strong>consistent leads</strong> on autopilot.
+        </div>
+      </div>
+
+      <div class="format-showcase r r2">
+        <!-- Card 1: Pack Leader Dogs -->
+        <div class="format-card">
+          <div class="format-card-header">
+            <div class="format-card-avatar" style="padding: 0; overflow: hidden;"><img src="pfp_packleader.jpg" alt="Pack Leader Dogs" style="width: 100%; height: 100%; object-fit: cover;"></div>
+            <div>
+              <div class="format-card-name">Pack Leader Dogs</div>
+              <div class="format-card-handle">@packleaderdogs · 761K followers</div>
+            </div>
+          </div>
+          <div class="format-card-vids">
+            <a class="format-vid has-thumb" href="https://www.instagram.com/reel/DQcvT8HDyht/" target="_blank" rel="noopener" data-vid="packleader-1">
+              <img class="vid-thumb" src="thumb_packleader_1.png" alt="">
+              <span class="vid-views">5.2M</span>
+            </a>
+            <a class="format-vid has-thumb" href="https://www.instagram.com/reel/DQb6pCjjGrV/" target="_blank" rel="noopener" data-vid="packleader-2">
+              <img class="vid-thumb" src="thumb_packleader_2.png" alt="">
+              <span class="vid-views">1.4M</span>
+            </a>
+            <a class="format-vid has-thumb" href="https://www.instagram.com/reel/DQWxAo5joD5/" target="_blank" rel="noopener" data-vid="packleader-3">
+              <img class="vid-thumb" src="thumb_packleader_3.png" alt="">
+              <span class="vid-views">1.7M</span>
+            </a>
+          </div>
+          <div class="format-tag">🔥 Reaction Videos</div>
+          <div class="format-result"><strong>↗ Avg 1.3M</strong> views per video</div>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px;">
+            <span style="font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: rgba(0,230,118,0.12); color: var(--green); border: 1px solid rgba(0,230,118,0.25);">$1M/mo</span>
+            <span style="font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: rgba(180,74,255,0.12); color: var(--purple); border: 1px solid rgba(180,74,255,0.25);">2 yrs with us</span>
+            <span style="font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: rgba(255,255,255,0.06); color: var(--muted); border: 1px solid var(--border); cursor: zoom-in;" data-ig="pld_before.png" onclick="showIG(this)">was 10–60K · see before →</span>
+          </div>
+        </div>
+
+        <!-- Card 2: DOAC -->
+        <div class="format-card">
+          <div class="format-card-header">
+            <div class="format-card-avatar" style="padding: 0; overflow: hidden;"><img src="pfp_doac.jpg" alt="DOAC" style="width: 100%; height: 100%; object-fit: cover;"></div>
+            <div>
+              <div class="format-card-name">Diary of a CEO</div>
+              <div class="format-card-handle">@thediaryofaceo · 3M followers</div>
+            </div>
+          </div>
+          <div class="format-card-vids">
+            <a class="format-vid has-thumb" href="https://www.instagram.com/reel/DXfnGtLiMMX/" target="_blank" rel="noopener" data-vid="doac-1">
+              <img class="vid-thumb" src="thumb_doac_1.png" alt="">
+              <span class="vid-views">1.9M</span>
+            </a>
+            <a class="format-vid has-thumb" href="https://www.instagram.com/reel/DXhQyL7j5GY/" target="_blank" rel="noopener" data-vid="doac-2">
+              <img class="vid-thumb" src="thumb_doac_2.png" alt="">
+              <span class="vid-views">128K</span>
+            </a>
+            <a class="format-vid has-thumb" href="https://www.instagram.com/reel/DXWCYslO7J3/" target="_blank" rel="noopener" data-vid="doac-3">
+              <img class="vid-thumb" src="thumb_doac_3.png" alt="">
+              <span class="vid-views">2.2M</span>
+            </a>
+          </div>
+          <div class="format-tag">🎙 Podcast Clips</div>
+          <div class="format-result"><strong>↗ Avg 500K</strong> views per clip</div>
+        </div>
+
+        <!-- Card 3: Sky / ClipCut -->
+        <div class="format-card">
+          <div class="format-card-header">
+            <div class="format-card-avatar" style="padding: 0; overflow: hidden;"><img src="pfp_realskytan.jpg" alt="Sky" style="width: 100%; height: 100%; object-fit: cover;"></div>
+            <div>
+              <div class="format-card-name">Sky (ClipCut)</div>
+              <div class="format-card-handle">@realskytan · 102K followers</div>
+            </div>
+          </div>
+          <div class="format-card-vids">
+            <a class="format-vid has-thumb" href="https://www.instagram.com/reel/DUl4acqE7qz/" target="_blank" rel="noopener" data-vid="sky-1">
+              <img class="vid-thumb" src="thumb_sky_1.png" alt="">
+              <span class="vid-views">2.2M</span>
+            </a>
+            <a class="format-vid has-thumb" href="#" target="_blank" rel="noopener" data-vid="sky-2">
+              <img class="vid-thumb" src="thumb_sky_2.png" alt="">
+              <span class="vid-views">826K</span>
+            </a>
+            <a class="format-vid has-thumb" href="https://www.instagram.com/reel/DUhQLkxienG/" target="_blank" rel="noopener" data-vid="sky-3">
+              <img class="vid-thumb" src="thumb_sky_3.png" alt="">
+              <span class="vid-views">401K</span>
+            </a>
+          </div>
+          <div class="format-tag">🚀 Stop-Start-Breakdown Videos</div>
+          <div class="format-result"><strong>↗ Avg 100K</strong> views per video</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== SLIDE 4a: FORMAT TESTING (LUCY DATA) ========== -->
+  <div class="slide">
+    <div class="inner" style="display: flex; flex-direction: column; gap: 18px;">
+      <div style="text-align: center;">
+        <div class="ft-tag r" style="display: inline-flex;">🧪 The true needle mover</div>
+        <h2 class="t-big r r1 glow-w" style="margin-top: 12px;">Format <span class="glow-p">Testing.</span></h2>
+        <p class="t-body r r2" style="max-width: 760px; margin: 10px auto 0;">Real numbers from <strong style="color:var(--fg);">@lucysamkian</strong>. Run formats in parallel, kill what flops, double down on what hits.</p>
+      </div>
+
+      <div class="ft-formats r r3" style="max-width: 920px; margin: 0 auto; width: 100%;">
+        <div class="ft-fmt ft-fmt-winner"><div class="ft-fmt-name">Jar Props ⭐</div><div class="ft-bar"><span style="width: 95%; background: linear-gradient(90deg, var(--green), var(--purple));"></span></div><div class="ft-fmt-views">475K</div></div>
+        <div class="ft-fmt ft-fmt-winner"><div class="ft-fmt-name">Viral Talking Heads ⭐</div><div class="ft-bar"><span style="width: 72%; background: linear-gradient(90deg, var(--green), var(--purple));"></span></div><div class="ft-fmt-views">356K</div></div>
+        <div class="ft-fmt"><div class="ft-fmt-name">Whiteboard</div><div class="ft-bar"><span style="width: 18%;"></span></div><div class="ft-fmt-views">36.7K</div></div>
+        <div class="ft-fmt"><div class="ft-fmt-name">Drawer prop</div><div class="ft-bar"><span style="width: 14%;"></span></div><div class="ft-fmt-views">30K</div></div>
+        <div class="ft-fmt"><div class="ft-fmt-name">Clone (testing)</div><div class="ft-bar"><span style="width: 9%; background: rgba(180,74,255,0.4);"></span></div><div class="ft-fmt-views">~15K</div></div>
+        <div class="ft-fmt"><div class="ft-fmt-name">Reaction</div><div class="ft-bar"><span style="width: 6%; background: rgba(255,107,107,0.5);"></span></div><div class="ft-fmt-views">12K ✗ cut</div></div>
+        <div class="ft-fmt"><div class="ft-fmt-name" style="opacity: 0.5;">Her old baseline</div><div class="ft-bar"><span style="width: 2%; background: rgba(255,255,255,0.15);"></span></div><div class="ft-fmt-views" style="opacity: 0.5;">3–5K</div></div>
+      </div>
+
+      <div class="ft-stats r r4" style="justify-content: center; padding-top: 12px;">
+        <div class="ft-stat"><span class="ft-stat-num">5+</span><span class="ft-stat-lbl">formats tested in parallel</span></div>
+        <div class="ft-stat-sep"></div>
+        <div class="ft-stat"><span class="ft-stat-num">2 wks</span><span class="ft-stat-lbl">data review cadence</span></div>
+        <div class="ft-stat-sep"></div>
+        <div class="ft-stat"><span class="ft-stat-num">2</span><span class="ft-stat-lbl">winners locked &amp; scaling</span></div>
+        <div class="ft-stat-sep"></div>
+        <div class="ft-stat"><span class="ft-stat-num glow-g" style="font-style:normal;">∞</span><span class="ft-stat-lbl">scale on the winners</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== SLIDE 4b: HOW WE FIND YOUR WINNING FORMAT (LUCY LAB) ========== -->
+  <div class="slide">
+    <div class="inner left-stack" style="gap: 14px;">
+      <div style="display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap;">
+        <h2 class="t-big r glow-w" style="margin: 0;">How we find your <span class="glow-p">winning format.</span></h2>
+        <span class="r r1" style="color: var(--muted); font-size: 14px;">A real one — <strong style="color:var(--fg);">@lucysamkian</strong> · 3 agencies before us, none worked.</span>
+      </div>
+
+      <div class="lucy-strip r r1">
+        <div class="ls-block">
+          <span class="ls-label">Before us</span>
+          <span class="ls-num">3–5K</span>
+          <span class="ls-sub">avg views · stuck for months</span>
+        </div>
+        <a class="ls-before-thumb" data-ig="lucy_before_grid.png" onclick="showIG(this)" title="See her old grid">
+          <img src="lucy_before_grid.png" alt="Lucy before grid">
+          <span class="ls-before-zoom">🔍 see her old grid</span>
+        </a>
+        <div class="ls-strip-arrow">→</div>
+        <div class="ls-block">
+          <span class="ls-label">After locking formats</span>
+          <span class="ls-num win">100×+</span>
+          <span class="ls-sub">on the formats that hit · multiple winners running in parallel</span>
+        </div>
+      </div>
+
+      <div class="lucy-lab r r2">
+        <!-- HERO WINNER: 1M+ Storytelling -->
+        <div class="lucy-fmt lucy-fmt-win" style="position: relative; overflow: hidden;">
+          <span class="lf-tag lf-tag-win">🏆 Biggest winner</span>
+          <div class="lf-name">Storytelling</div>
+          <div class="lf-shots lf-shots-1" style="max-width: 100%;">
+            <a class="lf-shot" href="https://www.instagram.com/reel/DXhMJPCCf4S/" target="_blank" rel="noopener" style="aspect-ratio: 9/14;">
+              <img src="lucy_winner.png" alt="Lucy 1M+ winner">
+              <span class="lf-views" style="font-size: 13px; color: var(--green); border: 1px solid rgba(0,230,118,0.4); background: rgba(0,0,0,0.78);">⏵ 1M+</span>
+            </a>
+          </div>
+          <div class="lf-meta"><span>"Rating things that made me money"</span><strong style="color: var(--green);">tap to play →</strong></div>
+        </div>
+
+        <!-- WINNER 1: Viral Talking Heads -->
+        <div class="lucy-fmt lucy-fmt-win">
+          <span class="lf-tag lf-tag-win">⭐ Winner · scaling</span>
+          <div class="lf-name">Viral Talking Heads</div>
+          <div class="lf-shots">
+            <a class="lf-shot" href="https://www.instagram.com/lucysamkian/" target="_blank" rel="noopener" data-ig="lucy_th_111k.png" onclick="event.preventDefault(); showIG(this)" style="cursor:zoom-in;"><img src="lucy_th_111k.png" alt=""><span class="lf-views">111K</span></a>
+            <a class="lf-shot" href="https://www.instagram.com/lucysamkian/" target="_blank" rel="noopener" data-ig="lucy_th_356k.png" onclick="event.preventDefault(); showIG(this)" style="cursor:zoom-in;"><img src="lucy_th_356k.png" alt=""><span class="lf-views">356K</span></a>
+          </div>
+          <div class="lf-meta"><span>Hooks like "10 things I don't do…"</span><strong>233K avg</strong></div>
+        </div>
+
+        <!-- WINNER 2: Jar Props -->
+        <div class="lucy-fmt lucy-fmt-win">
+          <span class="lf-tag lf-tag-win">⭐ Winner · doubling down</span>
+          <div class="lf-name">Jar Props</div>
+          <div class="lf-shots">
+            <a class="lf-shot" href="https://www.instagram.com/lucysamkian/" target="_blank" rel="noopener" data-ig="lucy_jar_475k.png" onclick="event.preventDefault(); showIG(this)" style="cursor:zoom-in;"><img src="lucy_jar_475k.png" alt=""><span class="lf-views">475K</span></a>
+            <a class="lf-shot" href="https://www.instagram.com/lucysamkian/" target="_blank" rel="noopener" data-ig="lucy_jar_204k.png" onclick="event.preventDefault(); showIG(this)" style="cursor:zoom-in;"><img src="lucy_jar_204k.png" alt=""><span class="lf-views">204K</span></a>
+          </div>
+          <div class="lf-meta"><span>Started as a 200K outlier · just posted</span><strong>↗ 475K &amp; climbing</strong></div>
+        </div>
+
+        <!-- TESTING: Whiteboard -->
+        <div class="lucy-fmt lucy-fmt-test">
+          <span class="lf-tag lf-tag-test">↗ Outlier · keep testing</span>
+          <div class="lf-name">Whiteboard</div>
+          <div class="lf-shots lf-shots-1">
+            <a class="lf-shot" href="https://www.instagram.com/lucysamkian/" target="_blank" rel="noopener" data-ig="lucy_wb_37k.png" onclick="event.preventDefault(); showIG(this)" style="cursor:zoom-in;"><img src="lucy_wb_37k.png" alt=""><span class="lf-views">36.7K</span></a>
+          </div>
+          <div class="lf-meta"><span>10× her old baseline</span><strong>too early to cut</strong></div>
+        </div>
+
+        <!-- CUT: Reactions -->
+        <div class="lucy-fmt lucy-fmt-flop">
+          <span class="lf-tag lf-tag-flop">✗ Cut</span>
+          <div class="lf-name">Reaction Videos</div>
+          <div class="lf-shots lf-shots-1">
+            <a class="lf-shot" href="https://www.instagram.com/lucysamkian/" target="_blank" rel="noopener" data-ig="lucy_reaction_11k.png" onclick="event.preventDefault(); showIG(this)" style="cursor:zoom-in; filter: grayscale(0.4);"><img src="lucy_reaction_11k.png" alt=""><span class="lf-views" style="color: #ff8a8a;">11.3K</span></a>
+          </div>
+          <div class="lf-meta"><span>Didn't land for her audience.</span><strong style="color:#ff8a8a;">killed it</strong></div>
+        </div>
+      </div>
+
+      <div class="lucy-testim r r3">
+        <img src="lucy_testimonial.png" alt="Lucy testimonial" data-ig="lucy_testimonial.png" onclick="showIG(this)" style="cursor: zoom-in;">
+        <div>
+          <span class="lt-tag">💬 Slack · Apr 28</span>
+          <div class="lt-text"><strong style="color:var(--green);">2 weeks in</strong> — <em>"Closed the second sale of my coaching program directly from your efforts. A few other sales calls too in the next week."</em></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== SLIDE 5: EARLY WINS ========== -->
+  <div class="slide">
+    <div class="inner center-stack" style="gap: 28px;">
+      <h2 class="t-big r glow-w">Quick <span class="glow-g">validating wins</span>.</h2>
+
+      <div class="case-grid">
+        <!-- Kiana -->
+        <div class="case-card">
+          <div class="case-name">Kiana</div>
+          <div class="case-stat">Doubled her average view count in the first 10 videos</div>
+          <div class="ba-row">
+            <div class="ba-item" data-ig="Accounts Da hboard.png" onclick="showIG(this)" style="cursor: zoom-in;">
+              <span class="ba-label before">Before</span>
+              <img src="Accounts Da hboard.png" alt="Kiana before">
+            </div>
+            <div class="ba-item after-img" data-ig="I was a.png" onclick="showIG(this)" style="cursor: zoom-in;">
+              <span class="ba-label after">After</span>
+              <img src="I was a.png" alt="Kiana after">
+            </div>
+          </div>
+        </div>
+
+        <!-- Brehan -->
+        <div class="case-card">
+          <div class="case-name">Brehan</div>
+          <div class="case-stat">15K avg → 200K avg · school community 7K → 9.3K (+2.3K free leads)</div>
+          <div class="ba-row">
+            <div class="ba-item" data-ig="QvE5tiOn5inre we are.png" onclick="showIG(this)" style="cursor: zoom-in;">
+              <span class="ba-label before">Before</span>
+              <img src="QvE5tiOn5inre we are.png" alt="Brehan before">
+            </div>
+            <a class="ba-item after-img" href="https://www.instagram.com/reel/DWCmkTQjDUt/" target="_blank" rel="noopener" style="cursor: pointer; display: block; position: relative; z-index: 3;">
+              <span class="ba-label after">⏵ After · 1.2M</span>
+              <img src="brehan_winner_1_2m.png" alt="Brehan after">
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== SLIDE 6: EVERYTHING DONE FOR YOU ========== -->
+  <div class="slide">
+    <div class="inner center-stack" style="gap: 24px;">
+      <h2 class="t-big r glow-w">Everything is <span class="glow-p">done for you.</span></h2>
+
+      <div class="r r1" style="background: var(--bg2); border: 1px solid var(--border); border-radius: 20px; padding: 24px 40px; width: 100%; max-width: 800px; text-align: center; box-shadow: 0 12px 30px rgba(0,0,0,0.3); display: flex; align-items: baseline; justify-content: center; gap: 16px; flex-wrap: wrap;">
+        <div style="font-size: 22px; color: var(--muted); font-weight: 500;">You get</div>
+        <div style="font-size: clamp(48px, 6vw, 72px); font-weight: 800; line-height: 1; letter-spacing: -0.02em;" class="gradient-text">28 videos</div>
+        <div style="font-size: 22px; color: var(--muted); font-weight: 500;">per month.</div>
+      </div>
+
+      <div class="pipeline r r2">
+        <!-- 01 RESEARCH -->
+        <div class="pipe-step">
+          <div class="pipe-head">
+            <div class="pipe-num">01</div>
+            <div class="pipe-role"><span class="pipe-avatar pipe-av-g">S</span><span class="pipe-role-label">Strategist</span></div>
+          </div>
+          <div class="pipe-visual viz-research">
+            <div class="viz-doc-line" style="width: 70%;"></div>
+            <div class="viz-doc-line" style="width: 90%;"></div>
+            <div class="viz-doc-line" style="width: 55%;"></div>
+            <div class="viz-doc-line viz-hl" style="width: 80%;"></div>
+            <div class="viz-doc-line" style="width: 65%;"></div>
+          </div>
+          <div class="pipe-title">Research</div>
+          <div class="pipe-desc">We map your niche, your audience, and the formats already winning.</div>
+        </div>
+        <div class="pipe-arrow">→</div>
+
+        <!-- 02 SCRIPTS -->
+        <div class="pipe-step">
+          <div class="pipe-head">
+            <div class="pipe-num">02</div>
+            <div class="pipe-role"><span class="pipe-avatar pipe-av-p">C</span><span class="pipe-role-label">Copywriter</span></div>
+          </div>
+          <div class="pipe-visual viz-script">
+            <div class="viz-script-quote">"The 3 things I wish I knew at 21..."</div>
+            <div class="viz-script-meta">
+              <span>Hook</span><span>Beats</span><span>CTA</span>
+            </div>
+          </div>
+          <div class="pipe-title">Scripts</div>
+          <div class="pipe-desc">Hook-first scripts written word for word. Just read and record.</div>
+        </div>
+        <div class="pipe-arrow">→</div>
+
+        <!-- 03 YOU FILM -->
+        <div class="pipe-step pipe-step-you">
+          <div class="pipe-head">
+            <div class="pipe-num">03</div>
+            <div class="pipe-role"><span class="pipe-avatar pipe-av-y">Y</span><span class="pipe-role-label" style="color: var(--fg);">You</span></div>
+          </div>
+          <div class="pipe-visual viz-film">
+            <div class="phone-mock">
+              <div class="phone-notch"></div>
+              <div class="phone-screen">
+                <div class="phone-rec"><span class="rec-dot"></span>REC</div>
+                <div class="phone-frame"></div>
+                <div class="phone-shutter"></div>
+              </div>
+            </div>
+          </div>
+          <div class="pipe-title">You Film</div>
+          <div class="pipe-desc">Phone setup + on-camera direction sent over. You hit record.</div>
+        </div>
+        <div class="pipe-arrow">→</div>
+
+        <!-- 04 EDIT -->
+        <div class="pipe-step">
+          <div class="pipe-head">
+            <div class="pipe-num">04</div>
+            <div class="pipe-role"><span class="pipe-avatar pipe-av-p">E</span><span class="pipe-role-label">Editor</span></div>
+          </div>
+          <div class="pipe-visual viz-edit">
+            <div class="timeline-track">
+              <div class="tl-clip" style="left: 2%; width: 22%;"></div>
+              <div class="tl-clip tl-clip-alt" style="left: 26%; width: 30%;"></div>
+              <div class="tl-clip" style="left: 58%; width: 18%;"></div>
+              <div class="tl-clip tl-clip-alt" style="left: 78%; width: 20%;"></div>
+            </div>
+            <div class="timeline-track">
+              <div class="tl-clip tl-clip-cap" style="left: 4%; width: 40%;"></div>
+              <div class="tl-clip tl-clip-cap" style="left: 50%; width: 45%;"></div>
+            </div>
+            <div class="timeline-track">
+              <div class="tl-clip tl-clip-fx" style="left: 10%; width: 14%;"></div>
+              <div class="tl-clip tl-clip-fx" style="left: 40%; width: 12%;"></div>
+              <div class="tl-clip tl-clip-fx" style="left: 70%; width: 18%;"></div>
+            </div>
+          </div>
+          <div class="pipe-title">Edit</div>
+          <div class="pipe-desc">Cuts, captions, b-roll, sound design. Your style baked in.</div>
+        </div>
+        <div class="pipe-arrow">→</div>
+
+        <!-- 05 POST -->
+        <div class="pipe-step pipe-step-final">
+          <div class="pipe-head">
+            <div class="pipe-num">05</div>
+            <div class="pipe-role"><span class="pipe-avatar pipe-av-g">P</span><span class="pipe-role-label">Publisher</span></div>
+          </div>
+          <div class="pipe-visual viz-post">
+            <div class="ig-logo">
+              <div class="ig-square"></div>
+            </div>
+            <div class="ig-grid">
+              <div></div><div></div><div></div>
+              <div></div><div></div><div></div>
+            </div>
+          </div>
+          <div class="pipe-title">Post on IG</div>
+          <div class="pipe-desc">Scheduled and pushed live to your Instagram. We handle it all.</div>
+        </div>
+      </div>
+
+      <div class="r r3" style="display:flex; align-items:center; gap: 14px; margin-top: 8px; padding: 14px 22px; border-radius: 100px; background: rgba(0,230,118,0.08); border: 1px solid rgba(0,230,118,0.22); justify-content: center;">
+        <span style="font-size: 18px;">🧪</span>
+        <span style="font-weight: 700; font-size: 15px; color: var(--fg);">Plus: <span style="color: var(--green);">format testing</span> running underneath the whole thing.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== SLIDE 7: YOUR WEEK ========== -->
+  <div class="slide">
+    <div class="inner" style="display: flex; flex-direction: column; gap: 20px;">
+      <h2 class="t-big r glow-w" style="text-align: center;">Your week with <span class="glow-g">ClipCut.</span></h2>
+
+      <!-- Calendar timeline -->
+      <div class="cal r r1">
+        <div class="cal-days">
+          <div class="cal-day"><span class="cal-d">M</span><span class="cal-date">Mon</span></div>
+          <div class="cal-day"><span class="cal-d">T</span><span class="cal-date">Tue</span></div>
+          <div class="cal-day"><span class="cal-d">W</span><span class="cal-date">Wed</span></div>
+          <div class="cal-day"><span class="cal-d">T</span><span class="cal-date">Thu</span></div>
+          <div class="cal-day"><span class="cal-d">F</span><span class="cal-date">Fri</span></div>
+          <div class="cal-day"><span class="cal-d">S</span><span class="cal-date">Sat</span></div>
+          <div class="cal-day"><span class="cal-d">S</span><span class="cal-date">Sun</span></div>
+        </div>
+        <div class="cal-tracks">
+          <!-- Track 1: scripts drop monday -->
+          <div class="cal-bar bar-scripts" style="left: 0%; width: 14.28%;">
+            <span class="bar-icon">📝</span>
+            <span class="bar-label">Scripts drop</span>
+          </div>
+          <!-- Track 2: you record Mon-Sat -->
+          <div class="cal-bar bar-record" style="left: 0%; width: 85.71%;">
+            <span class="bar-icon">🎬</span>
+            <span class="bar-label">You record &amp; send footage (by Sat)</span>
+          </div>
+          <!-- Track 3: edit delivered later -->
+          <div class="cal-bar bar-edit" style="left: 50%; width: 50%;">
+            <span class="bar-icon">⚡</span>
+            <span class="bar-label">Edits delivered (24&ndash;48h)</span>
+          </div>
+          <!-- Track 4: published -->
+          <div class="cal-bar bar-publish" style="left: 71.4%; width: 28.6%;">
+            <span class="bar-icon">📲</span>
+            <span class="bar-label">Live on IG</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer pills -->
+      <div class="r r3" style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;">
+        <div class="stat-pill" style="font-size: 12px;">📋 Notion for scripts &amp; review</div>
+        <div class="stat-pill" style="font-size: 12px;">💬 Slack for fast comms</div>
+        <div class="stat-pill" style="font-size: 12px;">🔄 Data review every 2 weeks</div>
+        <div class="stat-pill" style="font-size: 12px; border-color: rgba(0,230,118,0.3); color: var(--green);">⏱️ Your time: ~45 min / week</div>
+      </div>
+    </div>
+  </div>
+
+
+</div>
+
+<!-- IG Screenshot Modal -->
+<div class="ig-modal" id="igModal" onclick="this.classList.remove('open')">
+  <img id="igModalImg" src="" alt="Instagram Profile">
+</div>
+
+<script>
+  function showIG(card) {
+    const src = card.getAttribute('data-ig');
+    if (!src) return;
+    const modal = document.getElementById('igModal');
+    document.getElementById('igModalImg').src = src;
+    modal.classList.add('open');
+  }
+  const S = document.querySelectorAll('.slide');
+  const N = S.length;
+  let c = 0;
+
+  const dots = document.getElementById('dots');
+  for (let i = 0; i < N; i++) {
+    const d = document.createElement('button');
+    d.className = 'nav-dot' + (i === 0 ? ' active' : '');
+    d.onclick = () => go(i);
+    dots.appendChild(d);
+  }
+
+  function ui() {
+    document.querySelectorAll('.nav-dot').forEach((d, i) => d.classList.toggle('active', i === c));
+    document.getElementById('snum').textContent = `${c + 1} / ${N}`;
+    document.getElementById('prog').style.width = `${((c + 1) / N) * 100}%`;
+  }
+
+  let transitioning = false;
+  function go(i) {
+    if (transitioning) return;
+    if (i < 0 || i >= N || i === c) return;
+    document.getElementById('igModal').classList.remove('open');
+
+    const forward = i > c;
+    const outClass = forward ? 'out-next' : 'out-prev';
+    const inClass  = forward ? 'in-next'  : 'in-prev';
+
+    transitioning = true;
+    const prev = S[c];
+    const next = S[i];
+
+    // Pre-position incoming slide off-axis (still inactive)
+    next.classList.remove('in-next', 'in-prev', 'out-next', 'out-prev');
+    next.classList.add(inClass);
+
+    // Animate outgoing
+    prev.classList.add(outClass);
+    prev.classList.remove('active');
+
+    // Force reflow so the in-position transition can play
+    void next.offsetHeight;
+
+    // Restart staggered .r animations on incoming
+    next.querySelectorAll('.r').forEach(el => {
+      el.style.animation = 'none';
+      void el.offsetHeight;
+      el.style.animation = '';
+    });
+
+    // Activate incoming on next frame
+    requestAnimationFrame(() => {
+      next.classList.remove(inClass);
+      next.classList.add('active');
+    });
+
+    c = i;
+    ui();
+
+    setTimeout(() => {
+      prev.classList.remove('out-next', 'out-prev');
+      transitioning = false;
+    }, 720);
+  }
+
+  function next() { go(c + 1); }
+  function prev() { go(c - 1); }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); next(); }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); prev(); }
+  });
+
+  let tx = 0;
+  document.addEventListener('touchstart', e => tx = e.touches[0].clientX);
+  document.addEventListener('touchend', e => {
+    const d = tx - e.changedTouches[0].clientX;
+    if (Math.abs(d) > 60) d > 0 ? next() : prev();
+  });
+
+  ui();
+</script>
+
+</body>
+</html>
